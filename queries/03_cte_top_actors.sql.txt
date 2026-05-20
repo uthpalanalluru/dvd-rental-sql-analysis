@@ -1,0 +1,24 @@
+-- Business Question: Which actors appear in the most rented films?
+-- Concepts: CTE chaining, RANK window function, string concatenation
+
+WITH actor_rentals AS (
+    SELECT
+        a.first_name || ' ' || a.last_name AS actor_name,
+        COUNT(r.rental_id) AS total_rentals
+    FROM rental r
+    JOIN inventory i   ON r.inventory_id = i.inventory_id
+    JOIN film_actor fa ON i.film_id      = fa.film_id
+    JOIN actor a       ON fa.actor_id    = a.actor_id
+    GROUP BY a.actor_id, a.first_name, a.last_name
+),
+actor_ranked AS (
+    SELECT
+        actor_name,
+        total_rentals,
+        RANK() OVER (ORDER BY total_rentals DESC) AS rank
+    FROM actor_rentals
+)
+SELECT actor_name, total_rentals, rank
+FROM actor_ranked
+WHERE rank <= 10
+ORDER BY rank;

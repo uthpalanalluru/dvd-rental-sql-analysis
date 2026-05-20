@@ -1,0 +1,22 @@
+-- Business Question: Top 5 customers by total revenue
+-- Concepts: CTE, SUM, JOIN, ORDER BY, percentage calculation
+
+WITH customer_totals AS (
+    SELECT customer_id, SUM(amount) AS total_paid
+    FROM payment
+    GROUP BY customer_id
+),
+grand_total AS (
+    SELECT SUM(amount) AS overall_total
+    FROM payment
+)
+SELECT
+    c.first_name,
+    c.last_name,
+    ct.total_paid,
+    ROUND(ct.total_paid / gt.overall_total * 100, 2) AS pct_of_revenue
+FROM customer_totals ct
+JOIN customer c ON ct.customer_id = c.customer_id
+CROSS JOIN grand_total gt
+ORDER BY ct.total_paid DESC
+LIMIT 5;

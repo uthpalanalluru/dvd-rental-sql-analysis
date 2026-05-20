@@ -1,0 +1,29 @@
+-- Business Question: Top 3 customers by spending within each store
+-- Concepts: CTE, RANK, PARTITION BY, window functions
+
+WITH customer_totals AS (
+    SELECT
+        c.store_id,
+        c.first_name,
+        c.last_name,
+        SUM(p.amount) AS total_paid
+    FROM payment p
+    JOIN customer c ON p.customer_id = c.customer_id
+    GROUP BY c.store_id, c.first_name, c.last_name, c.customer_id
+),
+customer_ranked AS (
+    SELECT
+        store_id,
+        first_name,
+        last_name,
+        total_paid,
+        RANK() OVER (
+            PARTITION BY store_id
+            ORDER BY total_paid DESC
+        ) AS rank_in_store
+    FROM customer_totals
+)
+SELECT *
+FROM customer_ranked
+WHERE rank_in_store <= 3
+ORDER BY store_id, rank_in_store;

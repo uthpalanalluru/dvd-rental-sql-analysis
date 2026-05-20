@@ -1,0 +1,27 @@
+-- Business Question: Top 3 films by rentals within each rating category
+-- Concepts: ROW_NUMBER, RANK, DENSE_RANK, PARTITION BY comparison
+
+WITH film_rentals AS (
+    SELECT
+        f.title,
+        f.rating,
+        COUNT(r.rental_id) AS total_rentals
+    FROM rental r
+    JOIN inventory i ON r.inventory_id = i.inventory_id
+    JOIN film f      ON i.film_id      = f.film_id
+    GROUP BY f.film_id, f.title, f.rating
+),
+film_ranked AS (
+    SELECT
+        rating,
+        title,
+        total_rentals,
+        ROW_NUMBER() OVER (PARTITION BY rating ORDER BY total_rentals DESC) AS row_num,
+        RANK()       OVER (PARTITION BY rating ORDER BY total_rentals DESC) AS rank,
+        DENSE_RANK() OVER (PARTITION BY rating ORDER BY total_rentals DESC) AS dense_rank
+    FROM film_rentals
+)
+SELECT *
+FROM film_ranked
+WHERE row_num <= 3
+ORDER BY rating, row_num;

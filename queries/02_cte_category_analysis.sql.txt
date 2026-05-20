@@ -1,0 +1,24 @@
+-- Business Question: Which film categories perform above average rentals?
+-- Concepts: CTE chaining, COUNT, AVG, JOIN, HAVING equivalent
+
+WITH category_rentals AS (
+    SELECT c.name AS category,
+           COUNT(r.rental_id) AS total_rentals
+    FROM rental r
+    JOIN inventory i      ON r.inventory_id = i.inventory_id
+    JOIN film_category fc ON i.film_id      = fc.film_id
+    JOIN category c       ON fc.category_id = c.category_id
+    GROUP BY c.name
+),
+avg_rentals AS (
+    SELECT AVG(total_rentals) AS avg_count
+    FROM category_rentals
+)
+SELECT
+    cr.category,
+    cr.total_rentals,
+    ROUND(ar.avg_count, 0) AS avg_rentals
+FROM category_rentals cr
+CROSS JOIN avg_rentals ar
+WHERE cr.total_rentals > ar.avg_count
+ORDER BY cr.total_rentals DESC;

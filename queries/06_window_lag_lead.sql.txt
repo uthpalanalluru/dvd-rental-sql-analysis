@@ -1,0 +1,31 @@
+-- Business Question: Monthly rental trends per customer
+-- Concepts: LAG, LEAD, DATE_TRUNC, PARTITION BY, month over month analysis
+
+WITH monthly_rentals AS (
+    SELECT
+        c.first_name,
+        DATE_TRUNC('month', r.rental_date) AS month,
+        COUNT(r.rental_id) AS rentals
+    FROM rental r
+    JOIN customer c ON r.customer_id = c.customer_id
+    GROUP BY c.customer_id, c.first_name,
+             DATE_TRUNC('month', r.rental_date)
+)
+SELECT
+    first_name,
+    month,
+    rentals,
+    LAG(rentals) OVER (
+        PARTITION BY first_name
+        ORDER BY month
+    ) AS prev_month_rentals,
+    rentals - LAG(rentals) OVER (
+        PARTITION BY first_name
+        ORDER BY month
+    ) AS monthly_change,
+    LEAD(rentals) OVER (
+        PARTITION BY first_name
+        ORDER BY month
+    ) AS next_month_rentals
+FROM monthly_rentals
+ORDER BY first_name, month;
